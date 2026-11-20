@@ -178,6 +178,7 @@ class comparisonmanager {
                     FROM {assignsubmission_comp} comp
                     INNER JOIN {assignsubmission_compsubs} compsub ON
                         compsub.judgementid = comp.id AND compsub.submissionid <> comp.winningsubmission
+                    WHERE comp.assignmentid = $assignmentid
                     GROUP BY comp.winningsubmission, compsub.submissionid
                 ) AS subsinner
                 GROUP BY
