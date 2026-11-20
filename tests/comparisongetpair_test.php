@@ -476,4 +476,108 @@ final class comparisongetpair_test extends advanced_testcase {
 
         $this->assertCount(35, $compared);
     }
+
+    /**
+     * Set up an assignment with four submitted students, acting as the first of them.
+     *
+     * @param int $duedate
+     * @return array [assign, plugin, comparisonmanager]
+     */
+    private function setupredirectscenario(int $duedate): array {
+        $course = $this->getDataGenerator()->create_course();
+
+        $assign = $this->create_instance($course, [
+                'name'                                          => 'Assignment with submissions',
+                'duedate'                                       => $duedate,
+                'submissiondrafts'                              => 1,
+                'assignsubmission_onlinetext_enabled'           => 1,
+                'assignsubmission_comparativejudgement_enabled' => 1,
+        ]);
+        $plugin = \assign_submission_comparativejudgement::getplugin($assign);
+        $plugin->set_config('judges', \assign_submission_comparativejudgement::FAKEROLE_ASSIGNMENT_SUBMITTED);
+
+        $students = [];
+        for ($i = 0; $i < 4; $i++) {
+            $students[$i] = $this->getDataGenerator()->create_and_enrol($course, 'student');
+            $this->add_submission($students[$i], $assign);
+            $this->submit_for_grading($students[$i], $assign);
+        }
+
+        $this->setUser($students[0]);
+
+        $comparisonmanager = new comparisonmanager($students[0]->id, $assign);
+        $comparisonmanager->disablerandomness();
+
+        return [$assign, $plugin, $comparisonmanager];
+    }
+
+    /**
+     * Assert that redirectusertojudge() gives the same answer with and without the pair-known shortcut.
+     *
+     * @param comparisonmanager $comparisonmanager
+     * @param bool $expected
+     */
+    private function assertredirectmatches(comparisonmanager $comparisonmanager, bool $expected): void {
+        // The shortcut is only valid when the caller has just had a pair back.
+        $this->assertNotFalse($comparisonmanager->getpairtojudge());
+
+        $this->assertSame($expected, $comparisonmanager->redirectusertojudge());
+        $this->assertSame($expected, $comparisonmanager->redirectusertojudge(true));
+    }
+
+    /**
+     * Record a judgement on the next pair offered to the user.
+     *
+     * @param assign $assign
+     * @param comparisonmanager $comparisonmanager
+     */
+    private function judgenextpair(\assign $assign, comparisonmanager $comparisonmanager): void {
+        $pair = $comparisonmanager->getpairtojudge();
+        comparison::recordcomparison(
+            $assign->get_instance()->id,
+            50,
+            current($pair)->id,
+            comparison::POSITION_RIGHT,
+            next($pair)->id
+        );
+    }
+
+    public function test_redirectusertojudge_pairknown_dates_past(): void {
+        $this->resetAfterTest();
+
+        [$assign, $plugin, $comparisonmanager] = $this->setupredirectscenario(time() - 10);
+        $this->assertTrue($comparisonmanager->alldatespastorempty());
+
+        // No minimum judgements per user, so never redirect.
+        $this->assertredirectmatches($comparisonmanager, false);
+
+        // Below the minimum, so redirect.
+        $plugin->set_config('minjudgementsperuser', 2);
+        $this->assertredirectmatches($comparisonmanager, true);
+
+        // Minimum reached with a pair still available, so stop redirecting.
+        $this->judgenextpair($assign, $comparisonmanager);
+        $this->judgenextpair($assign, $comparisonmanager);
+        $this->assertredirectmatches($comparisonmanager, false);
+    }
+
+    public function test_redirectusertojudge_pairknown_dates_not_past(): void {
+        $this->resetAfterTest();
+
+        [$assign, $plugin, $comparisonmanager] = $this->setupredirectscenario(time() + HOURSECS);
+        $this->assertFalse($comparisonmanager->alldatespastorempty());
+
+        $plugin->set_config('minjudgementsperuser', 3);
+        $plugin->set_config('minjudgementspersubmission', 1);
+
+        // Every submission is below the per-submission minimum, so there is an urgent pair.
+        $this->assertNotFalse($comparisonmanager->getpairtojudge(true));
+        $this->assertredirectmatches($comparisonmanager, true);
+
+        // Two of the three submissions now meet the minimum, so no urgent pair remains even though a
+        // non-urgent one does. Knowing a pair exists must not short-circuit the urgent check.
+        $this->judgenextpair($assign, $comparisonmanager);
+        $this->assertFalse($comparisonmanager->getpairtojudge(true));
+        $this->assertredirectmatches($comparisonmanager, false);
+    }
 }

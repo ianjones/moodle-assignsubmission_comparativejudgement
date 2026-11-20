@@ -75,11 +75,23 @@ class comparisonmanager {
     // Number of judgements on this assignment.
     // Variable $urgent means below min or never judged.
     public function getpairtojudge(bool $urgent = false) {
-        global $DB, $CFG;
-
         if (!$this->canuserjudge()) {
             return false;
         }
+
+        return $this->findpair($urgent);
+    }
+
+    /**
+     * Find a pair for the user to judge without checking whether they are allowed to judge.
+     *
+     * Callers must already have established that canuserjudge() is true.
+     *
+     * @param bool $urgent Only return submissions below the minimum judgements threshold.
+     * @return array|false
+     */
+    private function findpair(bool $urgent) {
+        global $DB, $CFG;
 
         $submission = $this->getsubmission();
 
@@ -269,8 +281,15 @@ class comparisonmanager {
         return array_keys($info->filter_user_list(array_combine($users, $users)));
     }
 
-    public function redirectusertojudge() {
-        if (!$this->canuserjudge()) {
+    /**
+     * Should the user be sent to the judging page?
+     *
+     * @param bool $pairknown Pass true when the caller has just had a pair back from getpairtojudge(), so the
+     *                        permission check and non-urgent pair lookup need not be repeated.
+     * @return bool
+     */
+    public function redirectusertojudge(bool $pairknown = false) {
+        if (!$pairknown && !$this->canuserjudge()) {
             return false;
         }
 
@@ -287,9 +306,9 @@ class comparisonmanager {
         }
 
         if ($this->alldatespastorempty()) {
-            return !empty($this->getpairtojudge());
+            return $pairknown || !empty($this->findpair(false));
         } else {
-            return !empty($this->getpairtojudge(true));
+            return !empty($this->findpair(true));
         }
     }
 

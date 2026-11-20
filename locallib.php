@@ -272,7 +272,8 @@ class assign_submission_comparativejudgement extends assign_submission_plugin {
         $o .= $OUTPUT->box_start('boxaligncenter comparativejudgementbuttons');
 
         $comparisonmanager = new comparisonmanager($USER->id, $this->assignment);
-        if ($comparisonmanager->canuserjudge() && $comparisonmanager->getpairtojudge()) {
+        // getpairtojudge() checks canuserjudge() itself.
+        if ($comparisonmanager->getpairtojudge()) {
             $controller = new comparisoncontroller($this->assignment);
 
             $onlyrolesgradable = true;
@@ -285,7 +286,7 @@ class assign_submission_comparativejudgement extends assign_submission_plugin {
                 }
             }
 
-            if ($onlyrolesgradable && $comparisonmanager->redirectusertojudge()) {
+            if ($onlyrolesgradable && $comparisonmanager->redirectusertojudge(true)) {
                 redirect($controller->getinternallink('comparison'));
             }
 

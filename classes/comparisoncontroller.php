@@ -356,7 +356,8 @@ class comparisoncontroller extends basecontroller {
         );
         $renderable['buttonbbottom'] = $rightform->render();
 
-        if (!$comparisonmanager->redirectusertojudge()) {
+        // A pair was found above, so the permission check and non-urgent lookup can be skipped.
+        if (!$comparisonmanager->redirectusertojudge(true)) {
             $finish = $this->getinternallink('comparison');
             $finish->params(['finish' => true]);
             $renderable['buttonfinish'] = $OUTPUT->single_button(
