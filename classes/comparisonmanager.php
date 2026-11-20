@@ -197,9 +197,8 @@ class comparisonmanager {
                 CASE WHEN subsinner.winning < subsinner.losing THEN subsinner.losing ELSE subsinner.winning END,
                 CASE WHEN subsinner.winning > subsinner.losing THEN subsinner.losing ELSE subsinner.winning END
             )  AS subs ON
-                (subzero.id_0 = subs.subone AND subone.id_1 = subs.subtwo)
-                    OR
-                (subone.id_1 = subs.subone AND subzero.id_0 = subs.subtwo)
+                subs.subone = CASE WHEN subzero.id_0 > subone.id_1 THEN subzero.id_0 ELSE subone.id_1 END
+                AND subs.subtwo = CASE WHEN subzero.id_0 > subone.id_1 THEN subone.id_1 ELSE subzero.id_0 END
             WHERE $preventrepeats AND $preventcompareexemplars
             ORDER BY
                 COALESCE(subs.timescomparedbyuser, 0) ASC,
