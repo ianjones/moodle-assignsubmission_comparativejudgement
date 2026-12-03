@@ -89,6 +89,9 @@ class managecomparisonstable extends table_sql {
 
         $this->collapsible(false);
         $this->sortable(true);
+        $this->no_sorting('winsubmission');
+        $this->no_sorting('loosesubmission');
+        $this->no_sorting('actions');
         $this->pageable(true);
         $this->is_downloadable(true);
         $this->sort_default_column = $sortcolumn;
