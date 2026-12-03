@@ -99,6 +99,8 @@ class managesubmissionstable extends table_sql {
 
         $this->collapsible(false);
         $this->sortable(true);
+        $this->no_sorting('submission');
+        $this->no_sorting('include');
         $this->pageable(true);
         $this->is_downloadable(true);
         $this->sort_default_column = $sortcolumn;

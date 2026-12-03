@@ -89,6 +89,9 @@ class managecomparisonstable extends table_sql {
 
         $this->collapsible(false);
         $this->sortable(true);
+        $this->no_sorting('winsubmission');
+        $this->no_sorting('loosesubmission');
+        $this->no_sorting('actions');
         $this->pageable(true);
         $this->is_downloadable(true);
         $this->sort_default_column = $sortcolumn;
@@ -105,7 +108,7 @@ class managecomparisonstable extends table_sql {
                             INNER JOIN {user} ujudge ON ujudge.id = comp.usermodified
                             INNER JOIN {assignsubmission_compsubs} compsubs ON compsubs.judgementid = comp.id
                                 AND compsubs.submissionid <> comp.winningsubmission
-                            INNER JOIN {assign_submission} asssubwin ON asssub.id = comp.winningsubmission
+                            INNER JOIN {assign_submission} asssubwin ON asssubwin.id = comp.winningsubmission
                             INNER JOIN {assign_submission} asssubloose ON asssubloose.id = compsubs.submissionid
                             LEFT JOIN {assignsubmission_exemplars} exempwin ON exempwin.submissionid = asssubwin.id
                             LEFT JOIN {assignsubmission_exemplars} exemploose ON exemploose.submissionid = asssubloose.id
@@ -122,7 +125,7 @@ class managecomparisonstable extends table_sql {
                                 asssubwin.id as winsubmissionid, exempwin.title as winexemplartitle,
                                 exempwin.id as winexemplarid $winnamefields, uwin.id as winuserid,
                                 asssubloose.id as loosesubmissionid, exemploose.title as looseexemplartitle,
-                                exemploose.id as looseexemplarid $loosefields, uwin.id as looseuserid,
+                                exemploose.id as looseexemplarid $loosefields, uloose.id as looseuserid,
                                 comp.timetaken, comp.winningsubmissionposition",
                 '{assignsubmission_comp} comp
                             INNER JOIN {user} ujudge ON ujudge.id = comp.usermodified
