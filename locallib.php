@@ -272,7 +272,7 @@ class assign_submission_comparativejudgement extends assign_submission_plugin {
         $o .= $OUTPUT->box_start('boxaligncenter comparativejudgementbuttons');
 
         $comparisonmanager = new comparisonmanager($USER->id, $this->assignment);
-        // getpairtojudge() checks canuserjudge() itself.
+        // The getpairtojudge() method checks canuserjudge() itself.
         if ($comparisonmanager->getpairtojudge()) {
             $controller = new comparisoncontroller($this->assignment);
 
