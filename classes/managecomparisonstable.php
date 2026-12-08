@@ -89,6 +89,11 @@ class managecomparisonstable extends table_sql {
 
         $this->collapsible(false);
         $this->sortable(true);
+        // Submissions show learner names, which may be hidden by blind marking, so sorting on them could reveal
+        // identities. The submission id columns next to them can be sorted instead.
+        $this->no_sorting('winsubmission');
+        $this->no_sorting('loosesubmission');
+        $this->no_sorting('actions');
         $this->pageable(true);
         $this->is_downloadable(true);
         $this->sort_default_column = $sortcolumn;

@@ -101,6 +101,8 @@ class managejudgestable extends table_sql {
         }
 
         $this->set_count_sql("select count(id) from {user} u where u.id $insql", $inparams);
+        // Sortable columns need a field of the same name, so include and sidespicked (by left-hand picks) are selected
+        // alongside the fields used to display them.
         $this->set_sql(
             "u.id,
                             u.id as judgeid
@@ -112,8 +114,9 @@ class managejudgestable extends table_sql {
                             AVG(comp.timetaken) as avgtimetaken,
                             MIN(comp.timetaken) as mintimetaken,
                             MAX(comp.timetaken) as maxtimetaken,
-                            CASE WHEN exclusion.id IS NULL THEN 0 ELSE 1 END as excluded,
+                            CASE WHEN exclusion.id IS NULL THEN 1 ELSE 0 END as include,
                             SUM(CASE WHEN winningsubmissionposition = $left THEN 1 ELSE 0 END) as leftchoices,
+                            SUM(CASE WHEN winningsubmissionposition = $left THEN 1 ELSE 0 END) as sidespicked,
                             SUM(CASE WHEN winningsubmissionposition = $right THEN 1 ELSE 0 END) as rightchoices",
             "{user} u
                         LEFT JOIN {assignsubmission_comp} comp
@@ -137,7 +140,7 @@ class managejudgestable extends table_sql {
         return html_writer::span(html_writer::checkbox(
             $chkname,
             $chkname,
-            empty($row->excluded),
+            !empty($row->include),
             '',
             $attributes
         ));
