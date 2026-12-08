@@ -41,7 +41,7 @@ class managecomparisoncommentsmanager {
 
         $transaction = $DB->start_delegated_transaction();
 
-        $uniquecol = $DB->sql_concat('comp.id', '"_"', 'sub.id');
+        $uniquecol = $DB->sql_concat('comp.id', "'_'", 'sub.id');
         $commentssql = "SELECT $uniquecol, comp.id as compsubid, sub.*, comp.comments, comp.commentsformat
                         FROM {assignsubmission_compsubs} comp
                             INNER JOIN {assign_submission} sub ON sub.id = comp.submissionid

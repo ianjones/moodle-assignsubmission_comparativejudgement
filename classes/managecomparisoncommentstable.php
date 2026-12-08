@@ -98,7 +98,7 @@ class managecomparisoncommentstable extends table_sql {
                 'assignmentid' => $assignment->get_instance()->id,
         ];
 
-        $uniquecol = $DB->sql_concat('compsub.id', '"_"', 'asssub.id', '"_"', 'asssubother.id');
+        $uniquecol = $DB->sql_concat('compsub.id', "'_'", 'asssub.id', "'_'", 'asssubother.id');
         $this->set_sql(
             "$uniquecol,
             compsub.id,
