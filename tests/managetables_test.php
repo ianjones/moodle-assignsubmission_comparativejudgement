@@ -76,11 +76,24 @@ final class managetables_test extends advanced_testcase {
 
         $assignmentid = $this->assign->get_instance()->id;
         $this->setUser($this->students[0]);
-        comparison::recordcomparison($assignmentid, 30, $this->submissionids[1], comparison::POSITION_LEFT,
-            $this->submissionids[2], 'Clear argument', FORMAT_HTML, 'Missing a conclusion');
+        comparison::recordcomparison(
+            $assignmentid,
+            30,
+            $this->submissionids[1],
+            comparison::POSITION_LEFT,
+            $this->submissionids[2],
+            'Clear argument',
+            FORMAT_HTML,
+            'Missing a conclusion'
+        );
         $this->setUser($this->students[1]);
-        comparison::recordcomparison($assignmentid, 40, $this->submissionids[0], comparison::POSITION_RIGHT,
-            $this->submissionids[2]);
+        comparison::recordcomparison(
+            $assignmentid,
+            40,
+            $this->submissionids[0],
+            comparison::POSITION_RIGHT,
+            $this->submissionids[2]
+        );
 
         // Exclude one submission and one judge so the include columns have something to sort on.
         $DB->insert_record('assignsubmission_exclusion', ['assignmentid' => $assignmentid,
@@ -210,8 +223,13 @@ final class managetables_test extends advanced_testcase {
         }
 
         $this->setUser($student);
-        comparison::recordcomparison($assign->get_instance()->id, 30, $submissionids[0], comparison::POSITION_LEFT,
-            $submissionids[1]);
+        comparison::recordcomparison(
+            $assign->get_instance()->id,
+            30,
+            $submissionids[0],
+            comparison::POSITION_LEFT,
+            $submissionids[1]
+        );
         $this->setAdminUser();
 
         $table = new managecomparisonstable($assign, 'timetaken');
