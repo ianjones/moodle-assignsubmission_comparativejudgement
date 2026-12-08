@@ -57,7 +57,6 @@ class assign_submission_comparativejudgement extends assign_submission_plugin {
                 'enablecomments'             => true,
                 'judges'                     => self::FAKEROLE_ASSIGNMENT_SUBMITTED,
                 'introduction'               => '',
-                'allowrepeatcomparisons'    => true,
                 'allowcompareexemplars'    => true,
         ];
 
@@ -84,21 +83,6 @@ class assign_submission_comparativejudgement extends assign_submission_plugin {
         $mform->setDefault(
             'comparativejudgement_allowcompareexemplars',
             $this->get_config_or_default('allowcompareexemplars')
-        );
-
-        $mform->addElement(
-            'advcheckbox',
-            'comparativejudgement_allowrepeatcomparisons',
-            get_string('comparativejudgement_allowrepeatcomparisons', 'assignsubmission_comparativejudgement')
-        );
-        $mform->addHelpButton(
-            'comparativejudgement_allowrepeatcomparisons',
-            'comparativejudgement_allowrepeatcomparisons',
-            'assignsubmission_comparativejudgement'
-        );
-        $mform->setDefault(
-            'comparativejudgement_allowrepeatcomparisons',
-            $this->get_config_or_default('allowrepeatcomparisons')
         );
 
         $mform->addElement(

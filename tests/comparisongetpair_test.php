@@ -110,8 +110,18 @@ final class comparisongetpair_test extends advanced_testcase {
             next($getpairtojudge3)->id
         );
 
-        $getpairtojudge = $comparisonmanager->getpairtojudge();
-        $this->assertFalse($getpairtojudge);
+        // Every pair has now been judged once, so repeat comparisons are offered.
+        $getpairtojudge4 = $comparisonmanager->getpairtojudge();
+        $this->assertCount(2, $getpairtojudge4);
+        $pairkey = function(array $pair): string {
+            $keys = array_keys($pair);
+            sort($keys);
+            return implode('|', $keys);
+        };
+        $this->assertContains(
+            $pairkey($getpairtojudge4),
+            [$pairkey($getpairtojudge1), $pairkey($getpairtojudge2), $pairkey($getpairtojudge3)]
+        );
     }
 
     public function test_canuserjudge_fakerole_assignment_do_infinite_comparisons(): void {
@@ -131,7 +141,6 @@ final class comparisongetpair_test extends advanced_testcase {
         ]);
         $plugin = \assign_submission_comparativejudgement::getplugin($secondassign);
         $plugin->set_config('judges', \assign_submission_comparativejudgement::FAKEROLE_ASSIGNMENT_SUBMITTED);
-        $plugin->set_config('allowrepeatcomparisons', true);
 
         $teacher = $this->getDataGenerator()->create_and_enrol($course, 'teacher');
 
@@ -216,7 +225,6 @@ final class comparisongetpair_test extends advanced_testcase {
                 'submissiondrafts'                              => 1,
                 'assignsubmission_onlinetext_enabled'           => 1,
                 'assignsubmission_comparativejudgement_enabled' => 1,
-                'comparativejudgement_allowrepeatcomparisons'   => 0,
         ]);
         $plugin = \assign_submission_comparativejudgement::getplugin($secondassign);
         $plugin->set_config('judges', \assign_submission_comparativejudgement::FAKEROLE_ASSIGNMENT_SUBMITTED);
@@ -237,27 +245,33 @@ final class comparisongetpair_test extends advanced_testcase {
             $compared[$i] = [];
             $this->setUser($student);
             $comparisonmanager = new comparisonmanager($student->id, $secondassign);
-            do {
+            // Each judge has 9 other submissions, giving 36 unique pairs. These should all be
+            // presented before any pair is repeated.
+            for ($j = 0; $j < 36; $j++) {
                 $getpairtojudge = $comparisonmanager->getpairtojudge();
+                $this->assertNotEmpty($getpairtojudge);
 
-                if ($getpairtojudge) {
-                    comparison::recordcomparison(
-                        $secondassign->get_instance()->id,
-                        50,
-                        current($getpairtojudge)->id,
-                        comparison::POSITION_RIGHT,
-                        next($getpairtojudge)->id
-                    );
+                comparison::recordcomparison(
+                    $secondassign->get_instance()->id,
+                    50,
+                    current($getpairtojudge)->id,
+                    comparison::POSITION_RIGHT,
+                    next($getpairtojudge)->id
+                );
 
-                    $akeys = array_keys($getpairtojudge);
-                    sort($akeys);
-                    $key = implode('|', $akeys);
-                    $this->assertNotContains($key, $compared);
-                    $compared[$i][] = $key;
-                }
-            } while (!empty($getpairtojudge));
+                $akeys = array_keys($getpairtojudge);
+                sort($akeys);
+                $key = implode('|', $akeys);
+                $this->assertNotContains($key, $compared[$i]);
+                $compared[$i][] = $key;
+            }
 
-            $this->assertCount(36, $compared[$i]);
+            // Repeat comparisons are always allowed, so the judge is still offered a pair.
+            $getpairtojudge = $comparisonmanager->getpairtojudge();
+            $this->assertNotEmpty($getpairtojudge);
+            $akeys = array_keys($getpairtojudge);
+            sort($akeys);
+            $this->assertContains(implode('|', $akeys), $compared[$i]);
 
             if ($i > 0) {
                 $this->assertNotEquals(
@@ -284,7 +298,6 @@ final class comparisongetpair_test extends advanced_testcase {
                 'submissiondrafts'                              => 1,
                 'assignsubmission_onlinetext_enabled'           => 1,
                 'assignsubmission_comparativejudgement_enabled' => 1,
-                'comparativejudgement_allowrepeatcomparisons'   => 1,
         ]);
         $plugin = \assign_submission_comparativejudgement::getplugin($secondassign);
         $plugin->set_config('judges', \assign_submission_comparativejudgement::FAKEROLE_ASSIGNMENT_SUBMITTED);
@@ -429,52 +442,64 @@ final class comparisongetpair_test extends advanced_testcase {
         $compared = [];
         $this->setUser($students[0]);
         $comparisonmanager = new comparisonmanager($students[0]->id, $secondassign);
-        do {
+        // 9 other submissions give 36 pairs, less the single pair of exemplars. These should all be
+        // presented before any pair is repeated.
+        for ($i = 0; $i < 35; $i++) {
             $getpairtojudge = $comparisonmanager->getpairtojudge();
+            $this->assertNotEmpty($getpairtojudge);
 
-            if ($getpairtojudge) {
-                comparison::recordcomparison(
-                    $secondassign->get_instance()->id,
-                    50,
-                    current($getpairtojudge)->id,
-                    comparison::POSITION_RIGHT,
-                    next($getpairtojudge)->id
-                );
+            comparison::recordcomparison(
+                $secondassign->get_instance()->id,
+                50,
+                current($getpairtojudge)->id,
+                comparison::POSITION_RIGHT,
+                next($getpairtojudge)->id
+            );
 
-                $akeys = array_keys($getpairtojudge);
-                sort($akeys);
-                $key = implode('|', $akeys);
-                $this->assertNotContains($key, $compared);
-                $compared[] = $key;
-            }
-        } while (!empty($getpairtojudge));
+            $akeys = array_keys($getpairtojudge);
+            sort($akeys);
+            $key = implode('|', $akeys);
+            $this->assertNotContains($key, $compared);
+            $compared[] = $key;
+        }
 
-        $this->assertCount(35, $compared);
+        // Repeat comparisons are always allowed, so the judge is still offered a pair, but never two exemplars.
+        $getpairtojudge = $comparisonmanager->getpairtojudge();
+        $this->assertNotEmpty($getpairtojudge);
+        $akeys = array_keys($getpairtojudge);
+        sort($akeys);
+        $this->assertContains(implode('|', $akeys), $compared);
 
         $compared = [];
         $this->setUser($students[1]);
         $comparisonmanager = new comparisonmanager($students[1]->id, $secondassign);
-        do {
+        // 9 other submissions give 36 pairs, less the single pair of exemplars. These should all be
+        // presented before any pair is repeated.
+        for ($i = 0; $i < 35; $i++) {
             $getpairtojudge = $comparisonmanager->getpairtojudge();
+            $this->assertNotEmpty($getpairtojudge);
 
-            if ($getpairtojudge) {
-                comparison::recordcomparison(
-                    $secondassign->get_instance()->id,
-                    50,
-                    current($getpairtojudge)->id,
-                    comparison::POSITION_RIGHT,
-                    next($getpairtojudge)->id
-                );
+            comparison::recordcomparison(
+                $secondassign->get_instance()->id,
+                50,
+                current($getpairtojudge)->id,
+                comparison::POSITION_RIGHT,
+                next($getpairtojudge)->id
+            );
 
-                $akeys = array_keys($getpairtojudge);
-                sort($akeys);
-                $key = implode('|', $akeys);
-                $this->assertNotContains($key, $compared);
-                $compared[] = $key;
-            }
-        } while (!empty($getpairtojudge));
+            $akeys = array_keys($getpairtojudge);
+            sort($akeys);
+            $key = implode('|', $akeys);
+            $this->assertNotContains($key, $compared);
+            $compared[] = $key;
+        }
 
-        $this->assertCount(35, $compared);
+        // Repeat comparisons are always allowed, so the judge is still offered a pair, but never two exemplars.
+        $getpairtojudge = $comparisonmanager->getpairtojudge();
+        $this->assertNotEmpty($getpairtojudge);
+        $akeys = array_keys($getpairtojudge);
+        sort($akeys);
+        $this->assertContains(implode('|', $akeys), $compared);
     }
 
     /**
