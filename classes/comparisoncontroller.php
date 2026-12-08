@@ -108,7 +108,8 @@ class comparisoncontroller extends basecontroller {
         $o = [];
         if ($submission->userid > 0) {
             $user = core_user::get_user($submission->userid);
-        } else { // It's an exemplar...
+        } else {
+            // It's an exemplar...
             $user = (object) ['id' => $submission->userid];
         }
 
@@ -287,7 +288,8 @@ class comparisoncontroller extends basecontroller {
                     continue;
                 }
 
-                if ($plugincomponent == 'assignsubmission_file') { // All other plugins we rely on the user summary.
+                // All other plugins we rely on the user summary.
+                if ($plugincomponent == 'assignsubmission_file') {
                     [$allfileembeddable, $pluginsubmissionfiles] =
                             $this->getsubmissionpluginfiles($plugin, $submission);
 

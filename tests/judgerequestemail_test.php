@@ -179,7 +179,8 @@ final class judgerequestemail_test extends advanced_testcase {
         $messages = $sink->get_messages();
         $this->assertCount(0, $messages);
 
-        while (time() < $now + 4) { // Wait until cut off as some core methods use time().
+        // Wait until cut off as some core methods use time().
+        while (time() < $now + 4) {
             sleep(1);
         }
 
@@ -384,7 +385,8 @@ final class judgerequestemail_test extends advanced_testcase {
         ob_start();
         $sink = $this->redirectMessages();
 
-        while (time() < $now + 3) { // Wait until after the cutoffdate as some core methods use time().
+        // Wait until after the cutoffdate as some core methods use time().
+        while (time() < $now + 3) {
             sleep(1);
         }
         $task->get_emails_to_send(0, $now + 3); // After cut off and delay.
@@ -397,7 +399,8 @@ final class judgerequestemail_test extends advanced_testcase {
         ob_start();
         $this->submit_for_grading($students[5], $secondassign);
 
-        while (time() < $now + 6) { // Wait until after the extension as some for methods use time().
+        // Wait until after the extension as some for methods use time().
+        while (time() < $now + 6) {
             sleep(1);
         }
 
