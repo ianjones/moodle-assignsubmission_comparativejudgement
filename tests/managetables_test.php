@@ -176,6 +176,15 @@ final class managetables_test extends advanced_testcase {
         $this->assertEquals($this->students[0]->id, $rows[0]->judgeid);
     }
 
+    public function test_comparisons_identify_winner_and_loser(): void {
+        $rows = $this->sortedtable('comparisons', 'timetaken', SORT_ASC)->rawdata;
+        $row = current(array_filter($rows, fn($row) => $row->winsubmissionid == $this->submissionids[1]));
+
+        $this->assertEquals($this->submissionids[2], $row->loosesubmissionid);
+        $this->assertEquals($this->students[1]->id, $row->winuserid);
+        $this->assertEquals($this->students[2]->id, $row->looseuserid);
+    }
+
     public function test_comparisons_team_submissions(): void {
         $course = $this->getDataGenerator()->create_course();
         $assign = $this->create_instance($course, [

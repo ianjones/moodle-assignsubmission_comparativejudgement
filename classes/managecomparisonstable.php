@@ -129,7 +129,7 @@ class managecomparisonstable extends table_sql {
                                 asssubwin.id as winsubmissionid, exempwin.title as winexemplartitle,
                                 exempwin.id as winexemplarid $winnamefields, uwin.id as winuserid,
                                 asssubloose.id as loosesubmissionid, exemploose.title as looseexemplartitle,
-                                exemploose.id as looseexemplarid $loosefields, uwin.id as looseuserid,
+                                exemploose.id as looseexemplarid $loosefields, uloose.id as looseuserid,
                                 comp.timetaken, comp.winningsubmissionposition",
                 '{assignsubmission_comp} comp
                             INNER JOIN {user} ujudge ON ujudge.id = comp.usermodified
