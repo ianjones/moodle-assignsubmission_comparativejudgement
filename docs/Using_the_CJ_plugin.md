@@ -27,6 +27,13 @@ Only settings specific to the comparative judgement plug-in are detailed here, w
 ## 3. Manage exemplars.
 You can upload exemplar submissions that will be included when judges do comparisons. These might be examples of high-quality submissions that you wish your students to be exposed to when doing judging. They might be submissions that represent grade boundaries that you later use to assign grades to students work, and to ensure standards are maintained across cohorts. 
 
+There are three ways to add exemplars:
+* **Add exemplar**: add exemplars one at a time, giving each a title and its content.
+* **Bulk upload exemplars**: drag in several files at once, or a zip file, and each file becomes a separate exemplar titled with its file name (without the extension). Untick **Unpack zip files** if you want each zip file to be a single exemplar. This needs **File submissions** to be enabled for the assignment.
+* **Import exemplars**: copy every exemplar from another comparative judgement assignment you manage, for example the same assignment in last year's course. Online text and files are copied when that type of submission is enabled for this assignment.
+
+Exemplars are stored as submissions, so they are only included in course backups, imports and copies that include user data. If you copy a course without user data, use **Import exemplars** to bring them across from the original assignment.
+
 ## 4. Manage judges.
 You can monitor the quantity and quality of the comparisons completed by each judge. The column headings are as follows.
 * **Judge ID**: a unique identifier assigned by the plug-in to help connect judges with their comparisons and their submissions. See LINK NEEDED.

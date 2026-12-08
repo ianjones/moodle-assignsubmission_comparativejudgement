@@ -337,6 +337,18 @@ class assign_submission_comparativejudgement extends assign_submission_plugin {
             return $exemplar->viewmanageexemplars();
         }
 
+        if ($action == 'bulkuploadexemplars') {
+            require_capability('assignsubmission/comparativejudgement:manageexemplars', $this->assignment->get_context());
+            $exemplar = new exemplarcontroller($this->assignment);
+            return $exemplar->viewbulkupload();
+        }
+
+        if ($action == 'importexemplars') {
+            require_capability('assignsubmission/comparativejudgement:manageexemplars', $this->assignment->get_context());
+            $exemplar = new exemplarcontroller($this->assignment);
+            return $exemplar->viewimport();
+        }
+
         if ($action == 'deleteexemplar') {
             require_capability('assignsubmission/comparativejudgement:manageexemplars', $this->assignment->get_context());
             $exemplar = new exemplarcontroller($this->assignment);
