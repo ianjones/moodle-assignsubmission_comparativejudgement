@@ -113,7 +113,7 @@ final class comparisongetpair_test extends advanced_testcase {
         // Every pair has now been judged once, so repeat comparisons are offered.
         $getpairtojudge4 = $comparisonmanager->getpairtojudge();
         $this->assertCount(2, $getpairtojudge4);
-        $pairkey = function(array $pair): string {
+        $pairkey = function (array $pair): string {
             $keys = array_keys($pair);
             sort($keys);
             return implode('|', $keys);
