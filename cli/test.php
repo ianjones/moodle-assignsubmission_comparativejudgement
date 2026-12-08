@@ -21,7 +21,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-
 use assignsubmission_comparativejudgement\rhandler;
 
 define('CLI_SCRIPT', true);
