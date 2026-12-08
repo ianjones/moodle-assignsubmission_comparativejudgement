@@ -175,4 +175,51 @@ final class managetables_test extends advanced_testcase {
         $rows = array_values($this->sortedtable('judges', 'sidespicked', SORT_DESC)->rawdata);
         $this->assertEquals($this->students[0]->id, $rows[0]->judgeid);
     }
+
+    public function test_comparisons_team_submissions(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $assign = $this->create_instance($course, [
+            'teamsubmission'                                => 1,
+            'requireallteammemberssubmit'                   => 0,
+            'duedate'                                       => time() - HOURSECS,
+            'submissiondrafts'                              => 1,
+            'assignsubmission_onlinetext_enabled'           => 1,
+            'assignsubmission_comparativejudgement_enabled' => 1,
+        ]);
+        $plugin = \assign_submission_comparativejudgement::getplugin($assign);
+        $plugin->set_config('judges', \assign_submission_comparativejudgement::FAKEROLE_ASSIGNMENT_SUBMITTED);
+
+        $groups = [];
+        $submissionids = [];
+        for ($i = 0; $i < 2; $i++) {
+            $groups[$i] = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+            $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+            groups_add_member($groups[$i], $student);
+            $this->add_submission($student, $assign);
+            $this->submit_for_grading($student, $assign);
+            $submissionids[$i] = $assign->get_group_submission($student->id, 0, false)->id;
+        }
+
+        $this->setUser($student);
+        comparison::recordcomparison($assign->get_instance()->id, 30, $submissionids[0], comparison::POSITION_LEFT,
+            $submissionids[1]);
+        $this->setAdminUser();
+
+        $table = new managecomparisonstable($assign, 'timetaken');
+        $table->define_baseurl(new moodle_url('/'));
+        $table->setup();
+        $table->query_db(100, false);
+
+        $this->assertCount(1, $table->rawdata);
+        $row = current($table->rawdata);
+        $this->assertEquals($submissionids[0], $row->winsubmissionid);
+        $this->assertEquals($groups[0]->name, $row->wingroupname);
+        $this->assertEquals($submissionids[1], $row->loosesubmissionid);
+        $this->assertEquals($groups[1]->name, $row->loosegroupname);
+
+        // The page renders, with each submission labelled by its group.
+        $html = $table->col_winsubmission($row) . $table->col_loosesubmission($row);
+        $this->assertStringContainsString($groups[0]->name, $html);
+        $this->assertStringContainsString($groups[1]->name, $html);
+    }
 }

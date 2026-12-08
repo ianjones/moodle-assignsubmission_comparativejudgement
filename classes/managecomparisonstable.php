@@ -103,14 +103,16 @@ class managecomparisonstable extends table_sql {
             $this->set_sql(
                 "comp.id, ujudge.id as userid $namefields, asssubwin.id as winsubmissionid,
                                 exempwin.title as winexemplartitle, exempwin.id as winexemplarid,
-                                gwin.name as wingroupname, asssubloose.id as loosesubmissionid,
+                                gwin.name as wingroupname, asssubwin.userid as winuserid,
+                                asssubloose.id as loosesubmissionid,
                                 exemploose.title as looseexemplartitle, exemploose.id as looseexemplarid,
-                                gloose.name as loosegroupname, comp.timetaken, comp.winningsubmissionposition",
+                                gloose.name as loosegroupname, asssubloose.userid as looseuserid,
+                                comp.timetaken, comp.winningsubmissionposition",
                 '{assignsubmission_comp} comp
                             INNER JOIN {user} ujudge ON ujudge.id = comp.usermodified
                             INNER JOIN {assignsubmission_compsubs} compsubs ON compsubs.judgementid = comp.id
                                 AND compsubs.submissionid <> comp.winningsubmission
-                            INNER JOIN {assign_submission} asssubwin ON asssub.id = comp.winningsubmission
+                            INNER JOIN {assign_submission} asssubwin ON asssubwin.id = comp.winningsubmission
                             INNER JOIN {assign_submission} asssubloose ON asssubloose.id = compsubs.submissionid
                             LEFT JOIN {assignsubmission_exemplars} exempwin ON exempwin.submissionid = asssubwin.id
                             LEFT JOIN {assignsubmission_exemplars} exemploose ON exemploose.submissionid = asssubloose.id
