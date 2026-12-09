@@ -75,11 +75,23 @@ class comparisonmanager {
     // Number of judgements on this assignment.
     // Variable $urgent means below min or never judged.
     public function getpairtojudge(bool $urgent = false) {
-        global $DB, $CFG;
-
         if (!$this->canuserjudge()) {
             return false;
         }
+
+        return $this->findpair($urgent);
+    }
+
+    /**
+     * Find a pair for the user to judge without checking whether they are allowed to judge.
+     *
+     * Callers must already have established that canuserjudge() is true.
+     *
+     * @param bool $urgent Only return submissions below the minimum judgements threshold.
+     * @return array|false
+     */
+    private function findpair(bool $urgent) {
+        global $DB, $CFG;
 
         $submission = $this->getsubmission();
 
@@ -89,8 +101,13 @@ class comparisonmanager {
             $submissiontoexclude = -1;
         }
 
-        $fullysubmitted = ASSIGN_SUBMISSION_STATUS_SUBMITTED;
         $assignmentid = $this->assignmentinstance->id;
+
+        // Moodle does not allow a named parameter to appear more than once, so each occurrence gets its own name.
+        $params = [
+            'pairhistoryuserid'       => $this->userid,
+            'pairhistoryassignmentid' => $assignmentid,
+        ];
 
         if ($this->assignmentinstance->teamsubmission) {
             $teamfrag = ' sub.userid <= 0 '; // Don't return individual submissions that make up the group.
@@ -102,13 +119,17 @@ class comparisonmanager {
 
         // Get all submissions that have not been judged against every other submission by this user.
         for ($i = 0; $i < 2; $i++) {
+            $params["userid_$i"] = $this->userid;
+            $params["excludesubmissionid_$i"] = $submissiontoexclude;
+            $params["status_$i"] = ASSIGN_SUBMISSION_STATUS_SUBMITTED;
+            $params["assignmentid_$i"] = $assignmentid;
+
             if ($urgent) {
-                if (!empty($settings->minjudgementspersubmission)) {
-                    $threshold = "HAVING SUM(CASE WHEN comp.usermodified = $this->userid THEN 1 ELSE 0 END) < " .
-                        $settings->minjudgementspersubmission;
-                } else {
-                    $threshold = "HAVING SUM(CASE WHEN comp.usermodified = $this->userid THEN 1 ELSE 0 END) < 1";
-                }
+                $threshold = "HAVING SUM(CASE WHEN comp.usermodified = :thresholduserid_$i THEN 1 ELSE 0 END)
+                    < :threshold_$i";
+                $params["thresholduserid_$i"] = $this->userid;
+                $params["threshold_$i"] = !empty($settings->minjudgementspersubmission) ?
+                    (int)$settings->minjudgementspersubmission : 1;
             } else {
                 $threshold = '';
             }
@@ -124,16 +145,16 @@ class comparisonmanager {
                         sub.attemptnumber AS attemptnumber_$i,
                         sub.latest AS latest_$i,
                         COUNT(comp.id) AS totaljudgements_$i,
-                        SUM(CASE WHEN comp.usermodified = $this->userid THEN 1 ELSE 0 END) AS totaluserjudgements_$i,
+                        SUM(CASE WHEN comp.usermodified = :userid_$i THEN 1 ELSE 0 END) AS totaluserjudgements_$i,
                         exemp.id AS exemp_$i
                 FROM {assign_submission} sub
                          LEFT JOIN {assignsubmission_compsubs} compsub ON compsub.submissionid = sub.id
                          LEFT JOIN {assignsubmission_comp} comp ON compsub.judgementid = comp.id
                          LEFT JOIN {assignsubmission_exemplars} exemp ON exemp.submissionid = sub.id
-                WHERE sub.id <> $submissiontoexclude
-                  AND sub.status = '$fullysubmitted'
+                WHERE sub.id <> :excludesubmissionid_$i
+                  AND sub.status = :status_$i
                   AND sub.latest = 1
-                  AND sub.assignment = $assignmentid
+                  AND sub.assignment = :assignmentid_$i
                   AND $teamfrag
                 GROUP BY sub.id, sub.assignment, sub.userid, sub.timecreated, sub.timemodified,
                       sub.status, sub.groupid, sub.attemptnumber, sub.latest, exemp.id $threshold";
@@ -172,21 +193,21 @@ class comparisonmanager {
                 FROM (
                     SELECT
                         count(comp.id) AS timescompared,
-                        SUM(CASE WHEN comp.usermodified = $this->userid THEN 1 ELSE 0 END) AS timescomparedbyuser,
+                        SUM(CASE WHEN comp.usermodified = :pairhistoryuserid THEN 1 ELSE 0 END) AS timescomparedbyuser,
                         comp.winningsubmission AS winning,
                         compsub.submissionid AS losing
                     FROM {assignsubmission_comp} comp
                     INNER JOIN {assignsubmission_compsubs} compsub ON
                         compsub.judgementid = comp.id AND compsub.submissionid <> comp.winningsubmission
+                    WHERE comp.assignmentid = :pairhistoryassignmentid
                     GROUP BY comp.winningsubmission, compsub.submissionid
                 ) AS subsinner
                 GROUP BY
                 CASE WHEN subsinner.winning < subsinner.losing THEN subsinner.losing ELSE subsinner.winning END,
                 CASE WHEN subsinner.winning > subsinner.losing THEN subsinner.losing ELSE subsinner.winning END
             )  AS subs ON
-                (subzero.id_0 = subs.subone AND subone.id_1 = subs.subtwo)
-                    OR
-                (subone.id_1 = subs.subone AND subzero.id_0 = subs.subtwo)
+                subs.subone = CASE WHEN subzero.id_0 > subone.id_1 THEN subzero.id_0 ELSE subone.id_1 END
+                AND subs.subtwo = CASE WHEN subzero.id_0 > subone.id_1 THEN subone.id_1 ELSE subzero.id_0 END
             WHERE $preventrepeats AND $preventcompareexemplars
             ORDER BY
                 COALESCE(subs.timescomparedbyuser, 0) ASC,
@@ -206,7 +227,7 @@ class comparisonmanager {
         // number of times anyone has seen either and then each of the submissions
         // random factor applied (unless phpunit in which case submission userids to make it testable).
 
-        $submissions = $DB->get_records_sql($sql, null, 0, 1);
+        $submissions = $DB->get_records_sql($sql, $params, 0, 1);
 
         if (count($submissions) < 1) {
             return false;
@@ -268,8 +289,15 @@ class comparisonmanager {
         return array_keys($info->filter_user_list(array_combine($users, $users)));
     }
 
-    public function redirectusertojudge() {
-        if (!$this->canuserjudge()) {
+    /**
+     * Should the user be sent to the judging page?
+     *
+     * @param bool $pairknown Pass true when the caller has just had a pair back from getpairtojudge(), so the
+     *                        permission check and non-urgent pair lookup need not be repeated.
+     * @return bool
+     */
+    public function redirectusertojudge(bool $pairknown = false) {
+        if (!$pairknown && !$this->canuserjudge()) {
             return false;
         }
 
@@ -286,9 +314,9 @@ class comparisonmanager {
         }
 
         if ($this->alldatespastorempty()) {
-            return !empty($this->getpairtojudge());
+            return $pairknown || !empty($this->findpair(false));
         } else {
-            return !empty($this->getpairtojudge(true));
+            return !empty($this->findpair(true));
         }
     }
 
