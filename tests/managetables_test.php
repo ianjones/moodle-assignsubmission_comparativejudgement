@@ -189,6 +189,21 @@ final class managetables_test extends advanced_testcase {
         $this->assertEquals($this->students[0]->id, $rows[0]->judgeid);
     }
 
+    /**
+     * The judge count matches the rows shown, with or without inactive judges (issue #73).
+     */
+    public function test_judges_count_matches_rows(): void {
+        foreach ([true => 3, false => 2] as $showinactive => $expected) {
+            $table = new managejudgestable($this->assign, 'judgeid', (bool)$showinactive);
+            $table->define_baseurl(new moodle_url('/'));
+            $table->setup();
+            // A page smaller than the result set makes the table rely on its count query.
+            $table->query_db(1, false);
+
+            $this->assertEquals($expected, $table->totalrows, 'showinactive: ' . (int)$showinactive);
+        }
+    }
+
     public function test_comparisons_identify_winner_and_loser(): void {
         $rows = $this->sortedtable('comparisons', 'timetaken', SORT_ASC)->rawdata;
         $row = current(array_filter($rows, fn($row) => $row->winsubmissionid == $this->submissionids[1]));

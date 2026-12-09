@@ -94,13 +94,21 @@ class managejudgestable extends table_sql {
         $left = comparison::POSITION_LEFT;
         $right = comparison::POSITION_RIGHT;
 
+        $countparams = $inparams;
         if (!$showinactive) {
             $having = " HAVING COUNT(comp.id) > 0";
+            // Count only the judges shown in the table: those who have made at least one comparison.
+            $countwhere = " AND EXISTS (SELECT 1
+                                          FROM {assignsubmission_comp} comp
+                                         WHERE comp.usermodified = u.id
+                                               AND comp.assignmentid = :countassignmentid)";
+            $countparams['countassignmentid'] = $assignment->get_instance()->id;
         } else {
             $having = '';
+            $countwhere = '';
         }
 
-        $this->set_count_sql("select count(id) from {user} u where u.id $insql", $inparams);
+        $this->set_count_sql("SELECT COUNT(u.id) FROM {user} u WHERE u.id $insql $countwhere", $countparams);
         // Sortable columns need a field of the same name, so include and sidespicked (by left-hand picks) are selected
         // alongside the fields used to display them.
         $this->set_sql(
