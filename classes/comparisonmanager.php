@@ -160,12 +160,6 @@ class comparisonmanager {
                       sub.status, sub.groupid, sub.attemptnumber, sub.latest, exemp.id $threshold";
         }
 
-        if (empty($settings->allowrepeatcomparisons)) {
-            $preventrepeats = " COALESCE(subs.timescomparedbyuser, 0) = 0 ";
-        } else {
-            $preventrepeats = ' 1 = 1 ';
-        }
-
         if (!empty($settings->allowcompareexemplars)) {
             $preventcompareexemplars = ' 1 = 1 ';
         } else {
@@ -208,7 +202,7 @@ class comparisonmanager {
             )  AS subs ON
                 subs.subone = CASE WHEN subzero.id_0 > subone.id_1 THEN subzero.id_0 ELSE subone.id_1 END
                 AND subs.subtwo = CASE WHEN subzero.id_0 > subone.id_1 THEN subone.id_1 ELSE subzero.id_0 END
-            WHERE $preventrepeats AND $preventcompareexemplars
+            WHERE $preventcompareexemplars
             ORDER BY
                 COALESCE(subs.timescomparedbyuser, 0) ASC,
                 COALESCE(subs.timescompared, 0) ASC,

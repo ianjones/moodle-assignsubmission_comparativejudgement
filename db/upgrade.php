@@ -87,5 +87,17 @@ function xmldb_assignsubmission_comparativejudgement_upgrade($oldversion) {
 
         upgrade_plugin_savepoint(true, 2026052101, 'assignsubmission', 'comparativejudgement');
     }
+
+    if ($oldversion < 2026120800) {
+        // Repeat comparisons are now always allowed, so remove the obsolete setting.
+        $DB->delete_records('assign_plugin_config', [
+            'plugin' => 'comparativejudgement',
+            'subtype' => 'assignsubmission',
+            'name' => 'allowrepeatcomparisons',
+        ]);
+
+        upgrade_plugin_savepoint(true, 2026120800, 'assignsubmission', 'comparativejudgement');
+    }
+
     return true;
 }
