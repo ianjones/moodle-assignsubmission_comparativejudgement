@@ -99,6 +99,8 @@ class managesubmissionstable extends table_sql {
 
         $this->collapsible(false);
         $this->sortable(true);
+        // The submission column is only a link.
+        $this->no_sorting('submission');
         $this->pageable(true);
         $this->is_downloadable(true);
         $this->sort_default_column = $sortcolumn;
@@ -119,7 +121,7 @@ class managesubmissionstable extends table_sql {
                             SUM(CASE WHEN asssub.id = comp.winningsubmission THEN 1 ELSE 0 END) as wins,
                             SUM(CASE WHEN asssub.id <> comp.winningsubmission THEN 1 ELSE 0 END) as losses,
                             rsub.score,
-                            CASE WHEN exclusion.id IS NOT NULL THEN 1 ELSE 0 END as excluded",
+                            CASE WHEN exclusion.id IS NULL THEN 1 ELSE 0 END as include",
                 '{assign_submission} asssub
                             LEFT JOIN {assignsubmission_exemplars} exemp ON exemp.submissionid = asssub.id
                             LEFT JOIN {groups} g ON g.id = asssub.groupid
@@ -151,7 +153,7 @@ class managesubmissionstable extends table_sql {
                                 SUM(CASE WHEN asssub.id = comp.winningsubmission THEN 1 ELSE 0 END) as wins,
                                 SUM(CASE WHEN asssub.id <> comp.winningsubmission THEN 1 ELSE 0 END) as losses,
                                 rsub.score,
-                                CASE WHEN exclusion.id IS NOT NULL THEN 1 ELSE 0 END as excluded",
+                                CASE WHEN exclusion.id IS NULL THEN 1 ELSE 0 END as include",
                 '{assign_submission} asssub
                             LEFT JOIN {assignsubmission_exemplars} exemp ON exemp.submissionid = asssub.id
                             LEFT JOIN {user} u ON u.id = asssub.userid
@@ -177,7 +179,7 @@ class managesubmissionstable extends table_sql {
         return html_writer::span(html_writer::checkbox(
             $chkname,
             $chkname,
-            empty($row->excluded),
+            !empty($row->include),
             '',
             $attributes
         ));

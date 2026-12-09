@@ -82,6 +82,11 @@ class managecomparisoncommentstable extends table_sql {
 
         $this->collapsible(false);
         $this->sortable(true);
+        // Submissions show learner names, which may be hidden by blind marking, so sorting on them could reveal
+        // identities.
+        $this->no_sorting('submission');
+        $this->no_sorting('othersubmission');
+        $this->text_sorting('comments');
         $this->pageable(true);
         $this->is_downloadable(true);
         $this->sort_default_column = $sortcolumn;
@@ -93,7 +98,7 @@ class managecomparisoncommentstable extends table_sql {
                 'assignmentid' => $assignment->get_instance()->id,
         ];
 
-        $uniquecol = $DB->sql_concat('compsub.id', '"_"', 'asssub.id', '"_"', 'asssubother.id');
+        $uniquecol = $DB->sql_concat('compsub.id', "'_'", 'asssub.id', "'_'", 'asssubother.id');
         $this->set_sql(
             "$uniquecol,
             compsub.id,
@@ -101,7 +106,7 @@ class managecomparisoncommentstable extends table_sql {
             $namefields,
             compsub.comments,
             compsub.commentsformat,
-            CASE WHEN exclusion.id IS NOT NULL THEN 1 ELSE 0 END as excluded,
+            CASE WHEN exclusion.id IS NULL THEN 1 ELSE 0 END as include,
             asssub.userid as subuserid,
             asssub.id as submissionid,
             asssubother.userid as othersubuserid,
@@ -136,7 +141,7 @@ class managecomparisoncommentstable extends table_sql {
         return html_writer::span(html_writer::checkbox(
             $chkname,
             $chkname,
-            empty($row->excluded),
+            !empty($row->include),
             '',
             $attributes
         ));
