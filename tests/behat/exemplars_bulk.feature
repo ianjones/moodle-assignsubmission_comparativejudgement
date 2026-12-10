@@ -35,7 +35,8 @@ Feature: A teacher can add many exemplars at once to an assignment with comparat
     And I follow "Import exemplars"
     And I set the field "Copy exemplars from" to "Last year: Old assignment (2 exemplars)"
     And I press "Import exemplars"
-    Then I should see "Manage exemplars (2)"
+    Then I should see "Exemplars imported: 2"
+    And I should see "Manage exemplars (2)"
     And I should see "The first exemplar"
     And I should see "The second exemplar"
     And I am on the "Old assignment" Activity page

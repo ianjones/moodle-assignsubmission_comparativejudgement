@@ -165,9 +165,8 @@ class exemplarcontroller extends basecontroller {
 
         $sources = exemplar::get_import_sources($this->assignment);
 
-        $o = $this->getheader(get_string('importexemplars', 'assignsubmission_comparativejudgement'));
-
         if (empty($sources)) {
+            $o = $this->getheader(get_string('importexemplars', 'assignsubmission_comparativejudgement'));
             $o .= $OUTPUT->notification(
                 get_string('importexemplarsnosources', 'assignsubmission_comparativejudgement'),
                 \core\output\notification::NOTIFY_INFO
@@ -191,6 +190,7 @@ class exemplarcontroller extends basecontroller {
             $this->redirectwithresults('importexemplarsdone', $count, $notices);
         }
 
+        $o = $this->getheader(get_string('importexemplars', 'assignsubmission_comparativejudgement'));
         $o .= $this->renderer->render(new assign_form('importexemplarsform', $mform));
         $o .= $this->getfooter();
 
