@@ -23,7 +23,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026120800;
+$plugin->version   = 2026120801;
 $plugin->requires  = 2024100700;
 $plugin->component = 'assignsubmission_comparativejudgement';
 $plugin->cron      = 0;

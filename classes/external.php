@@ -25,13 +25,14 @@ namespace assignsubmission_comparativejudgement;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once("$CFG->libdir/externallib.php");
 require_once("$CFG->dirroot/webservice/lib.php");
 
-use external_api;
-use external_function_parameters;
-use external_value;
-use external_warnings;
+use context_module;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_value;
+use core_external\external_warnings;
+use invalid_parameter_exception;
 
 class external extends external_api {
     public static function toggle_exclusion_parameters() {
@@ -46,12 +47,24 @@ class external extends external_api {
     }
 
     public static function toggle_exclusion($assignmentid, $entityid, $state, $entitytype) {
-        self::validate_parameters(self::toggle_exclusion_parameters(), [
+        global $DB;
+
+        [
+            'assignmentid' => $assignmentid,
+            'entityid' => $entityid,
+            'state' => $state,
+            'entitytype' => $entitytype,
+        ] = self::validate_parameters(self::toggle_exclusion_parameters(), [
             'assignmentid' => $assignmentid,
             'entityid' => $entityid,
             'state' => $state,
             'entitytype' => $entitytype,
         ]);
+
+        $cm = get_coursemodule_from_instance('assign', $assignmentid, 0, false, MUST_EXIST);
+        $context = context_module::instance($cm->id);
+        self::validate_context($context);
+        require_capability('mod/assign:grade', $context);
 
         $exclusion = exclusion::get_record([
             'assignmentid' => $assignmentid,
@@ -61,6 +74,25 @@ class external extends external_api {
         if ($state && $exclusion) {
             $exclusion->delete();
         } else if (!$state && !$exclusion) {
+            $valid = match ($entitytype) {
+                exclusion::EXCLUSION_TYPE_SUBMISSION => $DB->record_exists(
+                    'assign_submission',
+                    ['id' => $entityid, 'assignment' => $assignmentid]
+                ),
+                exclusion::EXCLUSION_TYPE_JUDGE => $DB->record_exists('user', ['id' => $entityid]),
+                exclusion::EXCLUSION_TYPE_COMPARISONCOMMENT => $DB->record_exists_sql(
+                    "SELECT 1
+                       FROM {assignsubmission_compsubs} compsub
+                       JOIN {assignsubmission_comp} comp ON comp.id = compsub.judgementid
+                      WHERE compsub.id = :entityid AND comp.assignmentid = :assignmentid",
+                    ['entityid' => $entityid, 'assignmentid' => $assignmentid]
+                ),
+                default => false,
+            };
+            if (!$valid) {
+                throw new invalid_parameter_exception('The entity is not part of the assignment');
+            }
+
             $exclusion = new exclusion();
             $exclusion->set('assignmentid', $assignmentid);
             $exclusion->set('entityid', $entityid);
